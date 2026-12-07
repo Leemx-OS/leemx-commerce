@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cartSummary,parseQuantity} from '../showcase/cart.mjs';
+const p=[{id:'lamp',name:'Arc lamp',price:8900,stock:12},{id:'desk',name:'Desk',price:34900,stock:2}];
+test('two lamps are 178 dollars',()=>{const s=cartSummary(p,{lamp:2});assert.equal(s.total,17800);assert.deepEqual(s.items.map(({id,qty})=>({id,qty})),[{id:'lamp',qty:2}]);});
+test('fractional and stale quantities never reach checkout',()=>{assert.equal(cartSummary(p,{lamp:1.5,unknown:2,desk:0}).total,0);});
+test('stock cap and quantity cap',()=>{assert.equal(cartSummary(p,{desk:999}).count,2);});
+test('empty cart has zero total',()=>assert.equal(cartSummary(p,{}).count,0));
+test('quantity input rejects invalid values',()=>{for(const v of ['1.5','0','', '13','abc'])assert.equal(parseQuantity(v,12),null);assert.equal(parseQuantity('2',12),2);});
+test('cart ignores inherited properties',()=>assert.equal(cartSummary(p,Object.create({lamp:2})).count,0));
