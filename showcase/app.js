@@ -35,7 +35,7 @@ function visual(kind){const n=el('div',undefined,'product-art');const svg=docume
 
 let products=[],cart=Object.create(null),submitting=false,catalogLoaded=false;
 try{const raw=JSON.parse(localStorage.getItem('atelier-cart')||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))cart=Object.assign(Object.create(null),raw);}catch{}
-const photoIds={hero:'1600210492486-724fe5c67fb0',lamp:'1507473885765-e6ed057f782c',vase:'1578500494198-246f612d3b3d',desk:'1497215728101-856f4ea42174',clock:'1563861826100-9cb868fdbe1c',plant:'1485955900006-10f4d324d411',chair:'1567538096630-e0c55bd6374c'};
+const photoIds={hero:'1600210492486-724fe5c67fb0',lamp:'1507473885765-e6ed057f782c',vase:'1580064141068-f42c18d153f5',desk:'1759986452774-be47f7db2362',clock:'1563861826100-9cb868fdbe1c',plant:'1485955900006-10f4d324d411',chair:'1580480050801-a09af740c5b0'};
 function photograph(kind,label,hero=false){
  const wrap=el('div',undefined,'product-art photo');const fallback=visual(kind==='hero'?'lamp':kind);
  if(!photoIds[kind])return fallback;
@@ -45,21 +45,22 @@ function photograph(kind,label,hero=false){
  wrap.append(img);return wrap;
 }
 $('hero-art').append(photograph('hero','Illustrative interior photography',true));
+function renderTabs(){const tabs=$('category-tabs');tabs.replaceChildren();for(const cat of ['',...new Set(products.map(p=>p.category))]){const b=act(cat||'All objects',()=>{$('category').value=cat;render();},true);b.dataset.category=cat;b.setAttribute('aria-pressed',String($('category').value===cat));tabs.append(b);}}
 function save(){try{localStorage.setItem('atelier-cart',JSON.stringify(cart));}catch{}}
 function updateCheckout(){const s=cartSummary(products,cart);$('checkout-submit').disabled=submitting||!catalogLoaded||!s.count;$('checkout-submit').textContent=submitting?'Placing test order…':'Place test order';$('checkout-total').textContent=currency(s.total);$('bag-count').textContent=String(s.count);return s;}
 function render(){const q=$('search').value.toLowerCase(),cat=$('category').value;$('products').replaceChildren();for(const p of products.filter(p=>(!cat||p.category===cat)&&(p.name+' '+p.description).toLowerCase().includes(q))){
- const n=el('article',undefined,'card product');n.append(photograph(p.id,'Illustrative photograph for '+p.name),el('p',p.category,'kicker'),el('h3',p.name),el('p',p.description),el('p',currency(p.price),'price'),el('p',p.stock+' in stock','small'));
+ const n=el('article',undefined,'card product');const art=photograph(p.id,'Illustrative photograph for '+p.name);const badge=el('span',p.stock?'AVAILABLE':'OUT OF STOCK','product-badge');art.append(badge);n.append(art,el('p',p.category,'kicker'));const title=el('div',undefined,'product-title');title.append(el('h3',p.name),el('span',currency(p.price),'price'));n.append(title,el('p',p.description,'product-description'),el('p',p.stock+' in stock','small'));
  const view=act('View details',()=>showProduct(p),true);
  const b=act('Add to bag',()=>{if(submitting)return;const qty=Number(cart[p.id]||0)+1;if(qty>Math.min(p.stock,99))throw Error('No more stock');cart[p.id]=qty;save();renderCart();msg('Added '+p.name);});b.disabled=submitting||!p.stock;
  const buttons=el('div',undefined,'row product-actions');buttons.append(view,b);n.append(buttons);$('products').append(n);
-}if(!$('products').children.length)$('products').append(el('p','No products match.'));}
+}$('result-count').textContent=$('products').children.length+' objects';for(const b of $('category-tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.category===cat));if(!$('products').children.length)$('products').append(el('p','No products match. Try another category or search.'));}
 function showProduct(p){const panel=$('product-detail');panel.replaceChildren(photograph(p.id,'Illustrative photograph for '+p.name),el('p',p.category,'kicker'),el('h2',p.name),el('p',p.description),el('p',currency(p.price),'price'),el('p',p.stock+' units available. Fictional catalogue; illustrative imagery.'));const b=act('Add to bag',()=>{if(submitting)return;const qty=Number(cart[p.id]||0)+1;if(qty>Math.min(p.stock,99))throw Error('No more stock');cart[p.id]=qty;save();renderCart();$('product-dialog').close();msg('Added '+p.name);});b.disabled=submitting||!p.stock;panel.append(b);$('product-dialog').showModal();}
 function renderCart(){const s=cartSummary(products,cart);cart=s.cart;$('cart-list').replaceChildren();$('checkout-lines').replaceChildren();
  for(const i of s.items){const p=products.find(p=>p.id===i.id);const row=el('div',undefined,'line row');const a=el('div');a.append(el('strong',i.name),el('div',currency(i.unit)+' each · '+currency(i.total)));const n=el('input');n.type='number';n.min='1';n.max=String(Math.min(p.stock,99));n.step='1';n.value=String(i.qty);n.disabled=submitting;n.setAttribute('aria-label','Quantity for '+i.name);
  n.onchange=()=>{const qty=parseQuantity(n.value,p.stock);if(qty===null){n.value=String(i.qty);msg('Enter a whole quantity within available stock.');return;}cart[i.id]=qty;save();renderCart();};const remove=act('Remove',()=>{if(submitting)return;delete cart[i.id];save();renderCart();},true);remove.disabled=submitting;row.append(a,n,remove);$('cart-list').append(row);
  const line=el('div',undefined,'line row');line.append(el('span',i.name+' × '+i.qty),el('strong',currency(i.total)));$('checkout-lines').append(line);}
  save();$('total').textContent=currency(s.total);if(!s.count){$('cart-list').append(el('p','Your bag is empty.'));$('checkout-lines').append(el('p','Add a product before checking out.','small'));}updateCheckout();}
-async function load(){products=await request('/api/catalog');catalogLoaded=true;const old=$('category').value;selectOptions($('category'),[['','All categories'],...[...new Set(products.map(p=>p.category))].map(s=>[s,s])]);$('category').value=old;render();renderCart();}
+async function load(){products=await request('/api/catalog');catalogLoaded=true;const old=$('category').value;selectOptions($('category'),[['','All categories'],...[...new Set(products.map(p=>p.category))].map(s=>[s,s])]);$('category').value=old;renderTabs();render();renderCart();}
 $('search').oninput=render;$('category').onchange=render;
 $('dialog-close').onclick=()=>$('product-dialog').close();
 $('checkout').onsubmit=async e=>{

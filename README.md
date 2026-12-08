@@ -37,3 +37,7 @@ Netlify imports this repo using the root netlify.toml. The build runs the local 
 ### Storefront release update
 
 The hosted storefront includes an itemized pre-order summary and receipt, quantity normalization, a disabled empty-cart and in-flight checkout button, masked tracking input and a collapsed private-code disclosure. The bag clears only after the order is confirmed. Product photography is illustrative, sourced from the previously selected Unsplash image IDs; unavailable images fall back to local illustrations. The sample catalogue is fictional. New cart tests cover totals, quantity and stock constraints, stale IDs and inherited keys. Browser rendering and remote image availability still require live verification.
+
+### Edition 01 visual refresh
+
+The cloud storefront now uses a dark forest-green editorial hero, category tabs, visible result counts, portrait product cards and an editorial footer. The fictional product photos remain illustrative. Replacement source photographs: [ceramic vase by Sarah C](https://unsplash.com/photos/C41nZ8M4-LI), [workspace by Thuan Tran](https://unsplash.com/photos/Wmo8hpd9XhI), [chair by SCOPIC LTD](https://unsplash.com/photos/gYn12GVuCpA). The source pages identify these photographs as free under the Unsplash License. Live visual verification is still required.
