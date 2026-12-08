@@ -17,12 +17,12 @@ function workspaceToken(){
 async function request(path,body){
  if(path==='/api/login'){workspaceOpen=true;return {ok:true};}
  if(path==='/api/logout'){workspaceOpen=false;return {ok:true};}
- if(path.startsWith('/api/staff/')&&!workspaceOpen)throw Error('Open your sample workspace first.');
+ if(path.startsWith('/api/staff/')&&!workspaceOpen)throw Error('Open your workspace first.');
  const action=ACTIONS[path];if(!action)throw Error('Unknown showcase operation');
  const clean={...(body||{})};delete clean.alias;delete clean.password;
  const response=await fetch(CLOUD_ORIGIN+'/rest/v1/rpc/leemx_showcase_action',{method:'POST',headers:{apikey:PUBLIC_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_app:APP,p_token:workspaceToken(),p_action:action,p_body:clean}),cache:'no-store'});
  let data;try{data=await response.json();}catch{throw Error('Cloud service temporarily unavailable.');}
- if(!response.ok){if(data?.message?.includes('Workspace slot unavailable'))throw Error('Sample workspace capacity or slot collision. Try another browser profile.');throw Error('The sample operation could not be completed. Check the inputs and try again.');}
+ if(!response.ok){if(data?.message?.includes('Workspace slot unavailable'))throw Error('Sample workspace capacity or slot collision. Try another browser profile.');throw Error('The operation could not be completed. Check the inputs and try again.');}
  return data;
 }
 function values(form){return Object.fromEntries(new FormData(form));}
@@ -54,7 +54,7 @@ function render(){const q=$('search').value.toLowerCase(),cat=$('category').valu
  const b=act('Add to bag',()=>{if(submitting)return;const qty=Number(cart[p.id]||0)+1;if(qty>Math.min(p.stock,99))throw Error('No more stock');cart[p.id]=qty;save();renderCart();msg('Added '+p.name);});b.disabled=submitting||!p.stock;
  const buttons=el('div',undefined,'row product-actions');buttons.append(view,b);n.append(buttons);$('products').append(n);
 }$('result-count').textContent=$('products').children.length+' objects';for(const b of $('category-tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.category===cat));if(!$('products').children.length)$('products').append(el('p','No products match. Try another category or search.'));}
-function showProduct(p){const panel=$('product-detail');panel.replaceChildren(photograph(p.id,'Illustrative photograph for '+p.name),el('p',p.category,'kicker'),el('h2',p.name),el('p',p.description),el('p',currency(p.price),'price'),el('p',p.stock+' units available. Fictional catalogue; illustrative imagery.'));const b=act('Add to bag',()=>{if(submitting)return;const qty=Number(cart[p.id]||0)+1;if(qty>Math.min(p.stock,99))throw Error('No more stock');cart[p.id]=qty;save();renderCart();$('product-dialog').close();msg('Added '+p.name);});b.disabled=submitting||!p.stock;panel.append(b);$('product-dialog').showModal();}
+function showProduct(p){const panel=$('product-detail');panel.replaceChildren(photograph(p.id,'Illustrative photograph for '+p.name),el('p',p.category,'kicker'),el('h2',p.name),el('p',p.description),el('p',currency(p.price),'price'),el('p',p.stock+' units available. Images are for illustration.'));const b=act('Add to bag',()=>{if(submitting)return;const qty=Number(cart[p.id]||0)+1;if(qty>Math.min(p.stock,99))throw Error('No more stock');cart[p.id]=qty;save();renderCart();$('product-dialog').close();msg('Added '+p.name);});b.disabled=submitting||!p.stock;panel.append(b);$('product-dialog').showModal();}
 function renderCart(){const s=cartSummary(products,cart);cart=s.cart;$('cart-list').replaceChildren();$('checkout-lines').replaceChildren();
  for(const i of s.items){const p=products.find(p=>p.id===i.id);const row=el('div',undefined,'line row');const a=el('div');a.append(el('strong',i.name),el('div',currency(i.unit)+' each · '+currency(i.total)));const n=el('input');n.type='number';n.min='1';n.max=String(Math.min(p.stock,99));n.step='1';n.value=String(i.qty);n.disabled=submitting;n.setAttribute('aria-label','Quantity for '+i.name);
  n.onchange=()=>{const qty=parseQuantity(n.value,p.stock);if(qty===null){n.value=String(i.qty);msg('Enter a whole quantity within available stock.');return;}cart[i.id]=qty;save();renderCart();};const remove=act('Remove',()=>{if(submitting)return;delete cart[i.id];save();renderCart();},true);remove.disabled=submitting;row.append(a,n,remove);$('cart-list').append(row);
@@ -82,7 +82,7 @@ $('checkout').onsubmit=async e=>{
 };
 bind('tracking',async v=>{const r=await request('/api/track',v);$('tracking-result').textContent='Status: '+r.status+'\nTotal: '+currency(r.total)+'\n'+r.items.map(i=>i.name+' × '+i.qty).join('\n');});
 async function admin(){const orders=await request('/api/staff/orders');$('product-form').hidden=false;$('admin').replaceChildren(el('h3','Orders ('+orders.length+')'));for(const o of orders){const row=el('div',undefined,'card line');row.append(el('strong',o.id+' · '+o.alias),el('p',o.status+' · '+currency(o.total)));for(const s of ({placed:['packed','cancelled'],packed:['completed','cancelled']}[o.status]||[]))row.append(act(s,async()=>{await request('/api/staff/order',{id:o.id,status:s});await admin();await load();msg('Order updated');},true));$('admin').append(row);}}
-bind('login',async v=>{await request('/api/login',v);$('login').reset();await admin();msg('Your private sample workspace is open');});
-$('refresh').onclick=()=>admin().catch(e=>msg(e.message));$('logout').onclick=async()=>{try{await request('/api/logout',{});$('admin').replaceChildren();$('product-form').hidden=true;msg('Sample workspace closed');}catch(e){msg(e.message);}};
+bind('login',async v=>{await request('/api/login',v);$('login').reset();await admin();msg('Your private workspace is open');});
+$('refresh').onclick=()=>admin().catch(e=>msg(e.message));$('logout').onclick=async()=>{try{await request('/api/logout',{});$('admin').replaceChildren();$('product-form').hidden=true;msg('Workspace closed');}catch(e){msg(e.message);}};
 bind('product-form',async v=>{await request('/api/staff/product',{...v,price:Number(v.price),stock:Number(v.stock)});await load();msg('Product saved');});
 load().catch(e=>msg(e.message));
